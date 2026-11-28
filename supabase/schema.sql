@@ -4,7 +4,7 @@ create table public.documents (
  id uuid primary key, owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
  name text not null check(length(name) between 1 and 300), family text not null, version text not null,
  kind text not null check(kind in ('pptx','pdf','xlsx','csv','image')),
- source text not null check(source in ('upload','microsoft')), source_url text, source_item_id text, source_etag text,
+ source text not null check(source in ('upload','microsoft','google')), source_url text, source_item_id text, source_etag text,
  source_status text not null default 'available' check(source_status in ('available','removed')),
  fingerprint text not null, storage_path text, file_size bigint not null default 0 check(file_size between 0 and 26214400),
  tags jsonb not null default '[]'::jsonb check(jsonb_typeof(tags)='array'),
@@ -48,6 +48,7 @@ create index approval_events_record on public.approval_events(record_id);
 create table public.source_connections (
  id uuid primary key, owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
  label text not null, drive_id text not null, folder_id text not null, cursor text,
+ provider text not null default 'microsoft' check(provider in ('microsoft','google')),
  last_sync_at timestamptz, status text not null default 'ready', created_at timestamptz not null default now()
 );
 create index source_connections_owner on public.source_connections(owner_id);

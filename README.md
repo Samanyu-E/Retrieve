@@ -12,6 +12,7 @@ Find an exact slide, page, or table from past research, verify its meaning, and 
 - Editable fields, required-value and duplicate checks, explicit approval, Excel and typed JSON exports with units, population, footnotes, version, file fingerprint and source location.
 - Authenticated read-only GET /api/records and GET /api/records?id=UUID. Unapproved records return HTTP 409 with needs_review; missing/inaccessible records return 404.
 - Microsoft OAuth PKCE and browser-operated folder synchronization are implemented behind configuration. No Microsoft app registration has been supplied yet, so the deployed UI shows setup required. The ChatGPT SharePoint connector does not authorize this website.
+- Google Drive selected-file import uses Google Identity Services and Google Picker with the per-file drive.file scope. Google Docs, Sheets, and Slides are exported to PDF, XLSX, and PPTX snapshots. Tokens stay only in the open page. Refresh checks saved selected files for changed versions; whole-Drive indexing and historical Google revisions are not enabled. The source card stays in setup mode until Google credentials are configured.
 
 ## Free pilot limits and current gaps
 
@@ -28,6 +29,18 @@ Use Node.js 22.13+ (22.x recommended). Run npm install, copy .env.example to .en
 The hosted project uses the existing Supabase Retrieve project. For a new database, apply supabase/schema.sql, and apply supabase/hardening.sql if the project-created rls_auto_enable function exists. Set Supabase Auth's Site URL and allowed redirect URLs to the deployment origin. Email confirmation depends on the project's Auth email configuration and delivery limits.
 
 To enable Microsoft, register a Single-page application in Microsoft Entra, add https://YOUR-HOST/auth/microsoft as its SPA redirect URI, request delegated User.Read and Files.Read.All, and set NEXT_PUBLIC_MICROSOFT_CLIENT_ID in the deployment environment. School administrator consent may be required. There is no client secret. Access tokens are kept in browser session storage and expire; reconnect to continue. The website never reuses ChatGPT connector credentials.
+
+To enable Google Drive with a personal Google account:
+
+1. Create a Google Cloud project (for example Retrieve) at https://console.cloud.google.com/. Keep it on the no-charge Standard Tier; no billing account is needed for this pilot.
+2. Enable Google Drive API and Google Picker API in that same project.
+3. Configure Google Auth Platform branding with the app name Retrieve and your support/contact email. Choose External audience, keep the app in Testing for the pilot, and add your Gmail address as a test user. Declare only https://www.googleapis.com/auth/drive.file in Data Access. This scope permits managing explicitly selected files; Retrieve's connector itself only makes read requests.
+4. Create an OAuth client of type Web application. Set Authorized JavaScript origins to https://retrieve-samanyu-e.vercel.app and https://retrieve-sigma.vercel.app. There is no OAuth redirect URI or client secret needed for this browser token flow.
+5. Create a browser API key. Restrict it to the HTTP referrers https://retrieve-samanyu-e.vercel.app/* and https://retrieve-sigma.vercel.app/*, and restrict its API access to Google Picker API. Use the OAuth client, API key, and project number from the same Cloud project.
+6. In the personal Vercel project retrieve, configure NEXT_PUBLIC_GOOGLE_CLIENT_ID, NEXT_PUBLIC_GOOGLE_API_KEY, and NEXT_PUBLIC_GOOGLE_PROJECT_NUMBER for Production, then redeploy. These browser configuration values are public; never put a Google client secret or an access token in NEXT_PUBLIC variables or the repository.
+7. Sign in to Retrieve, open Sources, choose files with Google Picker, and approve the Google consent prompt. Choosing files imports private snapshots into Retrieve. Refresh selected files checks only those selected IDs while the page is open; reconnect when the short-lived token expires. In Testing, Google authorization may need renewing. Workspace administrator policies can still block managed Google accounts, so a personal Gmail account is the initial pilot target.
+
+Setup references: [Google Picker sample](https://developers.google.com/workspace/drive/picker/guides/sample), [Google token model](https://developers.google.com/identity/oauth2/web/guides/use-token-model), [Drive scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), and [Standard Tier pricing](https://developers.google.com/workspace/guides/quota-pricing).
 
 Deploy from Samanyu-E/Retrieve to the personal Vercel project retrieve. retrieve-v1 is a different project. This is a personal, noncommercial prototype using free services; no paid AI provider is configured. OCR downloads open-source engine/language assets, then processes document content in the browser.
 

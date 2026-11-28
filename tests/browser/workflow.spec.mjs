@@ -26,6 +26,9 @@ test('public pages, responsiveness and API authentication',async({page,request},
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
  await page.getByRole('button',{name:'Sources',exact:true}).click();await expect(page.getByRole('heading',{name:'Microsoft 365',exact:true})).toBeVisible();
  await expect(page.getByRole('button',{name:'Connect Microsoft 365'})).toBeDisabled();
+ await expect(page.getByRole('heading',{name:'Google Drive',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Choose from Google Drive'})).toBeDisabled();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
  await page.getByRole('button',{name:'Choose files'}).click();await expect(page.getByRole('dialog',{name:'Your private workspace'})).toBeVisible();await page.keyboard.press('Escape');
  const response=await request.get('/api/records');expect(response.status()).toBe(401);expect((await response.json()).error).toContain('Bearer');
  expect((await request.get('/api/health')).ok()).toBe(true);
