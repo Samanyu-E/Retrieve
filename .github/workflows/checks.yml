@@ -19,6 +19,12 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
+      - name: Verify public production endpoints
+        if: github.event_name == 'push'
+        run: node scripts/check-live.mjs
+        env:
+          RETRIEVE_TEST_URL: https://retrieve-samanyu-e.vercel.app
+          RETRIEVE_EXPECTED_COMMIT: ${{ github.sha }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

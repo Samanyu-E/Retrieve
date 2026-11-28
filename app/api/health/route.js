@@ -1,1 +1,2 @@
-export async function GET(){return Response.json({application:"Retrieve",version:"0.1.0",status:"ok",database_configured:Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),microsoft_configured:Boolean(process.env.NEXT_PUBLIC_MICROSOFT_CLIENT_ID)});}
+export const dynamic="force-dynamic";
+export async function GET(){return Response.json({application:"Retrieve",version:"0.1.0",commit:process.env.VERCEL_GIT_COMMIT_SHA||null,status:"ok",database_configured:Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),microsoft_configured:Boolean(process.env.NEXT_PUBLIC_MICROSOFT_CLIENT_ID)},{headers:{"Cache-Control":"no-store"}});}
