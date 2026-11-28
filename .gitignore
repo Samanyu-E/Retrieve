@@ -24,6 +24,7 @@ private-data/
 previews/
 exports/
 artifacts/
+public/vendor/
 
 # Python environments and caches
 .venv/

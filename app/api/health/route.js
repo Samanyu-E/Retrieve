@@ -1,0 +1,1 @@
+export async function GET(){return Response.json({application:"Retrieve",version:"0.1.0",status:"ok",database_configured:Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL&&process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY),microsoft_configured:Boolean(process.env.NEXT_PUBLIC_MICROSOFT_CLIENT_ID)});}

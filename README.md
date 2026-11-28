@@ -1,43 +1,39 @@
 # Retrieve
 
-Retrieve helps market research teams find exact information in past documents, verify it against the original, and reuse approved data in Excel or an AI workflow.
+Find an exact slide, page, or table from past research, verify its meaning, and reuse approved data with its source attached.
 
-**Find → Verify → Reuse**
+## Working prototype
 
-## Project status
+- Four connected screens: Sources, Search, Source preview, and Review/export.
+- A clearly labeled synthetic collection works without an account. Demo review changes stay in local browser storage.
+- Supabase email/password accounts, private file snapshots, document index, structured records, and immutable approval events. Row Level Security isolates each account.
+- Browser parsing of native PowerPoint text, charts, tables, and images; PDF text and rendered pages; basic Excel/CSV tables. Optional local OCR reads image text. OCR cannot infer reliable chart values automatically.
+- Keyword search with text, native chart color tags, file type and latest-version filters. Earlier indexed drafts remain searchable.
+- Editable fields, required-value and duplicate checks, explicit approval, Excel and typed JSON exports with units, population, footnotes, version, file fingerprint and source location.
+- Authenticated read-only GET /api/records and GET /api/records?id=UUID. Unapproved records return HTTP 409 with needs_review; missing/inaccessible records return 404.
+- Microsoft OAuth PKCE and browser-operated folder synchronization are implemented behind configuration. No Microsoft app registration has been supplied yet, so the deployed UI shows setup required. The ChatGPT SharePoint connector does not authorize this website.
 
-This repository contains the initial project documentation. The application, backend, and deployment have not been implemented yet.
+## Free pilot limits and current gaps
 
-## Planned MVP
+25 indexed versions per account, 25 MB per file, 250 MB of private snapshots per account, up to 100 slides/pages/sheets per version. Excel imports read the first 1,001 rows and 100 columns per sheet. Formula cells use their cached saved values; Retrieve does not recalculate formulas. All accounts also share Supabase's project-wide free capacity.
 
-- Connect Microsoft 365 sources (SharePoint and OneDrive), with manual uploads as well.
-- Import accessible files and available historical versions; track additions, edits, moves, renames, and deletions.
-- Support PowerPoint, PDFs, readable scans, and basic Excel tables.
-- Search for an exact slide, page, chart, or table using keywords, filters, or a remembered description.
-- Preview the matching source with its filename, version, location, and surrounding context.
-- Extract structured values while preserving units, populations, headings, and footnotes.
-- Review, correct, and approve extracted records beside the original evidence.
-- Export approved records to Excel and schema-based JSON, and expose a read-only authenticated agent API.
+Synchronization requires the browser to stay open and Microsoft to remain signed in. It checks file ETags and imports changed files as new snapshots, optionally trying two historical versions. Removed source items are hidden from search; private retained snapshots remain in the library until deleted. Historical-version downloads may be restricted by school policy or browser CORS. Moves, cross-drive folders, inherited permissions and membership-change synchronization are not complete.
 
-## Four screens
+Semantic embeddings/RAG answers, vision-based chart interpretation, automatic PDF table extraction, mixed-PDF page grouping, and suggested/editable tags remain future work. PowerPoint previews reconstruct native content and can differ from the original layout. Verify the downloadable original before approving. This prototype is not the completed full MVP described in [docs/MVP.md](docs/MVP.md).
 
-1. **Sources** — Connect Microsoft 365 or upload files and review indexing status.
-2. **Search** — Describe what you remember, apply filters, and inspect matching results.
-3. **Source preview** — Open the exact slide or page and select a chart or table.
-4. **Review and export** — Resolve flags, approve values, and export reusable data.
+## Setup
 
-## Budget and architecture
+Use Node.js 22.13+ (22.x recommended). Run npm install, copy .env.example to .env.local, supply the public Supabase URL and publishable key, then npm run dev. npm run build runs tests and creates the production build. No service-role key is used by the application. Generated worker files in public/vendor are copied during postinstall.
 
-The initial prototype has a **$0 additional service cost** constraint. The proposed foundation is a hosted web application, Supabase Free, open-source document processing, and optional AI within free allowances. Provider setup and deployment authorization remain pending.
+The hosted project uses the existing Supabase Retrieve project. For a new database, apply supabase/schema.sql, and apply supabase/hardening.sql if the project-created rls_auto_enable function exists. Set Supabase Auth's Site URL and allowed redirect URLs to the deployment origin. Email confirmation depends on the project's Auth email configuration and delivery limits.
 
-Free allowances limit document volume and processing throughput. Large-scale unattended processing is a future capacity upgrade. Detailed source permission synchronization is deferred; workspace isolation and private data storage remain required.
+To enable Microsoft, register a Single-page application in Microsoft Entra, add https://YOUR-HOST/auth/microsoft as its SPA redirect URI, request delegated User.Read and Files.Read.All, and set NEXT_PUBLIC_MICROSOFT_CLIENT_ID in the deployment environment. School administrator consent may be required. There is no client secret. Access tokens are kept in browser session storage and expire; reconnect to continue. The website never reuses ChatGPT connector credentials.
 
-See [the MVP specification](docs/MVP.md) for scope, acceptance criteria, and implementation stages.
+Deploy from Samanyu-E/Retrieve to the personal Vercel project retrieve. retrieve-v1 is a different project. This is a personal, noncommercial prototype using free services; no paid AI provider is configured. OCR downloads open-source engine/language assets, then processes document content in the browser.
 
-## Development
+## Verification
 
-Application setup and run commands will be documented when the application is scaffolded. There are currently no dependencies to install or application commands to run.
+npm test covers older-draft retrieval, missing values, percentage ranges, duplicates, approval invalidation, source context, native chart extraction, CSV parsing, and Excel export contents/reimport. CI installs dependencies and runs the same production build as Vercel. Database isolation and approval/audit behavior are tested with rollback-only synthetic SQL fixtures.
 
-## Data handling
+Keep credentials, school/client documents, generated previews, and exports out of this public repository.
 
-Do not commit credentials, source documents, exported customer data, or generated document previews. Use synthetic fixtures for public examples and private storage for authorized test documents.

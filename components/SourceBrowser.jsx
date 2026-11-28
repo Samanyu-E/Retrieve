@@ -1,0 +1,12 @@
+"use client";
+import {useState} from "react";
+import Modal from "./Modal";
+import Icon from "./Icon";
+import {microsoftRoot,listMicrosoftFolder,resolveMicrosoftFolder,addMicrosoftSource} from "../lib/microsoft";
+export default function SourceBrowser({onClose,onAdded}){
+  const [folder,setFolder]=useState(null),[parents,setParents]=useState([]),[items,setItems]=useState([]),[busy,setBusy]=useState(false),[error,setError]=useState(""),[url,setUrl]=useState("");
+  async function open(f){setBusy(true);setError("");try{const target=f||await microsoftRoot();setItems(await listMicrosoftFolder(target.driveId,target.folderId));setFolder(target);}catch(e){setError(e.message);}finally{setBusy(false);}}
+  async function fromLink(e){e.preventDefault();setBusy(true);try{await open(await resolveMicrosoftFolder(url));}catch(e){setError(e.message);}finally{setBusy(false);}}
+  async function add(){setBusy(true);try{await onAdded(await addMicrosoftSource(folder));onClose();}catch(e){setError(e.message);}finally{setBusy(false);}}
+  return <Modal title="Choose a Microsoft 365 source" onClose={onClose}><div className="source-browser"><p>Choose a project folder with up to 25 supported files. Importing creates private, versioned snapshots in your Retrieve workspace.</p><button className="button secondary" onClick={()=>open()} disabled={busy}><Icon name="sources"/>Browse my OneDrive</button><form onSubmit={fromLink} className="inline-form"><input aria-label="SharePoint folder sharing link" type="url" value={url} onChange={e=>setUrl(e.target.value)} placeholder="Or paste a SharePoint folder sharing link"/><button className="button secondary" disabled={busy||!url}>Open</button></form>{error&&<p className="error" role="alert">{error}</p>}{folder&&<><div className="folder-heading">{parents.length>0&&<button className="text-button" onClick={()=>{const p=parents[parents.length-1];setParents(parents.slice(0,-1));open(p);}}>Back</button>}<strong>{folder.label}</strong></div><div className="folder-list">{items.map(item=><button key={item.id} disabled={!item.folder||busy} onClick={()=>{setParents([...parents,folder]);open({...folder,folderId:item.id,label:item.name});}}><Icon name={item.folder?"sources":"file"}/><span>{item.name}</span>{item.folder&&<Icon name="chevron" size={16}/>}</button>)}{!items.length&&<p>This folder is empty.</p>}</div><button className="button primary full" disabled={busy} onClick={add}>{busy?"Working…":"Use this folder"}</button></>}{busy&&!folder&&<p role="status">Loading Microsoft 365…</p>}</div></Modal>;
+}
