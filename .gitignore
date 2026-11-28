@@ -25,6 +25,9 @@ previews/
 exports/
 artifacts/
 public/vendor/
+test-results/
+playwright-report/
+.lock-artifact/
 
 # Python environments and caches
 .venv/

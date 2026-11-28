@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.13.0" },
+  "engines": { "node": "22.x" },
   "scripts": {
     "dev": "next dev",
     "build": "npm test && next build --webpack",
@@ -20,5 +20,5 @@
     "pdfjs-dist": "6.5.438",
     "tesseract.js": "6.0.1"
   },
-  "devDependencies": { "linkedom": "0.18.12" }
+  "devDependencies": { "linkedom": "0.18.12", "@playwright/test": "1.65.1" }
 }
