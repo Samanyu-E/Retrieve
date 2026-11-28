@@ -1,0 +1,39 @@
+# Dependencies and framework outputs
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Secrets and local provider state
+.env
+.env.*
+!.env.example
+!.env.sample
+.vercel/
+.supabase/
+.aws/
+*.pem
+*.key
+
+# Local source documents, generated previews, and exports
+uploads/
+private-data/
+previews/
+exports/
+artifacts/
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Logs and operating-system files
+*.log
+.DS_Store
+Thumbs.db
+Desktop.ini
