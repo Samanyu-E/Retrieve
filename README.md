@@ -70,3 +70,15 @@ The first OneDrive connector caps files at **4 MB**, below Vercel's 4.5 MB respo
 
 No new database tables or permissions are needed. OneDrive selections use existing owner-isolated `source_connections` rows with provider `microsoft` and `cursor.transport = "composio"`. Removing a document from Retrieve does not delete it from OneDrive. Previously imported snapshots remain private in Retrieve even if upstream access changes; full permission mirroring is outside this pilot.
 
+
+## Visual description search (free, browser-local)
+
+Import documents, open Sources, and click **Index images for visual search**. Then choose **Images** in Search and describe what you remember. Existing imports can be indexed without reimporting; newly imported files need the same indexing step. Text & data search remains separate. No paid model API or new account is required.
+
+The visual worker runs pinned Transformers.js 3.8.1 and quantized `Xenova/clip-vit-base-patch32`, revision `6b7c523703ae26e39be4b03774966f8571c7f523`. It downloads approximately 175 MB of runtime and model files from jsDelivr/Hugging Face on first use; browser caching may avoid later downloads. WASM runs on a single thread in a Web Worker. Document images and search descriptions are processed locally, not uploaded to an inference provider. The resulting image embeddings are saved in the existing private section payloads under Supabase RLS. No database migration is needed, and the existing 384-dimensional database column is not reused for these 512-dimensional vectors.
+
+Individual PowerPoint images are embedded separately so small assets are not lost in the full slide. New PPTX imports preserve asset position; previously imported assets may lack this position metadata. Up to 12 embedded images plus the approximate full-slide preview are analyzed per slide. PDF pages and standalone images include quadrant crops to help with smaller details. XLSX/CSV tables have no visual image index. Image vectors carry the model version, asset reference, approximate position, and sampled dominant colors. Results open the exact indexed slide/page, selecting the matching asset where available. Visual similarity is not a calibrated confidence or proof of identity; unfamiliar logos, small symbols, and detailed spatial descriptions can be missed. Recognition does not approve any extracted numeric values.
+
+The runtime smoke test uses a public Hugging Face tiger photograph and checks that its real browser embedding matches a tiger description more closely than an unrelated car description. Separate parser/ranking tests verify a small embedded logo's slide location, model/version filtering, and missing text clues. This validates the mechanism, not real-world logo recall across a customer collection.
+
+Model and runtime sources: https://huggingface.co/Xenova/clip-vit-base-patch32 (MIT) and https://huggingface.co/docs/transformers.js/v3.8.1/api/models .

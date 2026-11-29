@@ -4,6 +4,15 @@ import {DOMParser} from 'linkedom';
 import JSZip from 'jszip';
 import {parseCsv,parseFile,createExcel,chartData} from '../lib/parsers.js';
 globalThis.DOMParser=DOMParser;
+test('PowerPoint keeps a tiny embedded logo and its slide-relative bounds',async()=>{
+ const zip=new JSZip();
+ zip.file('ppt/presentation.xml','<p:presentation xmlns:p="p" xmlns:r="r"><p:sldSz cx="1000" cy="1000"/><p:sldIdLst><p:sldId r:id="s1"/></p:sldIdLst></p:presentation>');
+ zip.file('ppt/_rels/presentation.xml.rels','<Relationships><Relationship Id="s1" Target="slides/slide1.xml"/></Relationships>');
+ zip.file('ppt/slides/slide1.xml','<p:sld xmlns:p="p" xmlns:a="a" xmlns:r="r"><p:pic><p:blipFill><a:blip r:embed="logo"/></p:blipFill><p:spPr><a:xfrm><a:off x="850" y="20"/><a:ext cx="100" cy="100"/></a:xfrm></p:spPr></p:pic></p:sld>');
+ zip.file('ppt/slides/_rels/slide1.xml.rels','<Relationships><Relationship Id="logo" Target="../media/logo.png"/></Relationships>');zip.file('ppt/media/logo.png',new Uint8Array([1,2,3]));
+ const doc=await parseFile(new File([await zip.generateAsync({type:'uint8array'})],'Logo.pptx'));
+ assert.equal(doc.sections.length,1);assert.equal(doc.sections[0].location,'Slide 1');assert.equal(doc.sections[0].elements[0].kind,'image');assert.deepEqual(doc.sections[0].elements[0].bounds,{x:.85,y:.02,w:.1,h:.1});
+});
 test('CSV handles quoted commas, escaped quotes, CRLF and malformed fields',()=>{
  assert.deepEqual(parseCsv('Category,Value\r\n"Parking, downtown",42\r\n"A ""quote""",0'),[['Category','Value'],['Parking, downtown','42'],['A "quote"','0']]);
  assert.throws(()=>parseCsv('"unfinished'),/unfinished/);
