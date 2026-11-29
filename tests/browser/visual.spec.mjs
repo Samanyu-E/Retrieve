@@ -7,12 +7,12 @@ test('Image search switch starts off, keeps text results, and supports keyboard 
  const input=page.getByRole('textbox',{name:'Search your documents'});await input.fill('Brand awareness');
  const count=await page.locator('.result-card').count();expect(count).toBeGreaterThan(0);
  await toggle.click();await expect(toggle).toHaveAttribute('aria-checked','true');
- await expect(page.getByText('Import files, then use Sources → Index images for visual search.',{exact:false})).toBeVisible();
+ await expect(page.getByText('Import files, then open Sources and select Index images for visual search.',{exact:false})).toBeVisible();
  await expect(page.locator('.result-card')).toHaveCount(count);await expect(input).toHaveValue('Brand awareness');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:testInfo.outputPath('image-search-on.png'),fullPage:true});
  await toggle.focus();await page.keyboard.press('Space');await expect(toggle).toHaveAttribute('aria-checked','false');
- await expect(page.getByText('Import files, then use Sources → Index images for visual search.',{exact:false})).toBeHidden();
+ await expect(page.getByText('Import files, then open Sources and select Index images for visual search.',{exact:false})).toBeHidden();
  await expect(input).toHaveValue('Brand awareness');await expect(page.locator('.result-card')).toHaveCount(count);
  expect(remote).toEqual([]);
 });
