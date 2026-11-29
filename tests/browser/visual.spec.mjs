@@ -1,10 +1,19 @@
 import {test,expect} from '@playwright/test';
 import {cosine,rankVisualSections,VISUAL_MODEL} from '../../lib/visual-model.mjs';
-test('Images mode explains indexing before model downloads begin',async({page})=>{
+test('Image search switch starts off, keeps text results, and supports keyboard toggling without model downloads',async({page},testInfo)=>{
  const remote=[];page.on('request',r=>{if(r.url().includes('huggingface')||r.url().includes('jsdelivr'))remote.push(r.url());});
- await page.goto('/');await page.getByRole('button',{name:'Images',exact:true}).click();
+ await page.goto('/');const toggle=page.getByRole('switch',{name:'Image search',exact:true});
+ await expect(toggle).toHaveAttribute('aria-checked','false');
+ const input=page.getByRole('textbox',{name:'Search your documents'});await input.fill('Brand awareness');
+ const count=await page.locator('.result-card').count();expect(count).toBeGreaterThan(0);
+ await toggle.click();await expect(toggle).toHaveAttribute('aria-checked','true');
  await expect(page.getByText('Import files, then use Sources → Index images for visual search.',{exact:false})).toBeVisible();
- await page.getByRole('textbox',{name:'Search your documents'}).fill('a blue bird logo');
+ await expect(page.locator('.result-card')).toHaveCount(count);await expect(input).toHaveValue('Brand awareness');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.screenshot({path:testInfo.outputPath('image-search-on.png'),fullPage:true});
+ await toggle.focus();await page.keyboard.press('Space');await expect(toggle).toHaveAttribute('aria-checked','false');
+ await expect(page.getByText('Import files, then use Sources → Index images for visual search.',{exact:false})).toBeHidden();
+ await expect(input).toHaveValue('Brand awareness');await expect(page.locator('.result-card')).toHaveCount(count);
  expect(remote).toEqual([]);
 });
 test('real browser CLIP embeddings match an image description without an inference service',async({page},testInfo)=>{

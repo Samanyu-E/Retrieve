@@ -73,7 +73,7 @@ No new database tables or permissions are needed. OneDrive selections use existi
 
 ## Visual description search (free, browser-local)
 
-Import documents, open Sources, and click **Index images for visual search**. Then choose **Images** in Search and describe what you remember. Existing imports can be indexed without reimporting; newly imported files need the same indexing step. Text & data search remains separate. No paid model API or new account is required.
+Import documents, open Sources, and click **Index images for visual search**. Then turn on the **Image search** switch in Search and describe what you remember. Existing imports can be indexed without reimporting; newly imported files need the same indexing step. Image search starts off. Turning it on adds visual matches alongside text results; turning it off stops visual query processing. No paid model API or new account is required.
 
 The visual worker runs pinned Transformers.js 3.8.1 and quantized `Xenova/clip-vit-base-patch32`, revision `6b7c523703ae26e39be4b03774966f8571c7f523`. It downloads approximately 175 MB of runtime and model files from jsDelivr/Hugging Face on first use; browser caching may avoid later downloads. WASM runs on a single thread in a Web Worker. Document images and search descriptions are processed locally, not uploaded to an inference provider. The resulting image embeddings are saved in the existing private section payloads under Supabase RLS. No database migration is needed, and the existing 384-dimensional database column is not reused for these 512-dimensional vectors.
 
