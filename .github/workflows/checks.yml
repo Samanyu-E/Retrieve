@@ -17,6 +17,11 @@ jobs:
       - run: npm install --ignore-scripts
       - run: npm run postinstall
       - run: npm run build
+        env:
+          # Synthetic public settings enable isolated browser auth fixtures.
+          # No real Supabase account, credentials, or data is used by these tests.
+          NEXT_PUBLIC_SUPABASE_URL: https://retrieve-browser-tests.supabase.co
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_synthetic_browser_fixture
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
       - name: Verify public production endpoints
