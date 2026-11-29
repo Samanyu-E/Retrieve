@@ -9,4 +9,5 @@ for(let i=0;i<45;i++){
 assert(health,'The expected production deployment did not become healthy');assert.equal(health.database_configured,true);
 const home=await fetch(origin);assert.equal(home.status,200);assert((await home.text()).includes('Find it again.'));
 const records=await fetch(origin+'/api/records');assert.equal(records.status,401);assert((await records.json()).error.includes('Bearer'));
+const oneDrive=await fetch(origin+'/api/onedrive',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'connect'})});assert.equal(oneDrive.status,401);assert((await oneDrive.json()).error.includes('Sign in'));
 console.log('PASS: public production page, configured backend, and application API authentication for '+health.commit);

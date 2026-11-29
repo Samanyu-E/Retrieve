@@ -28,8 +28,18 @@ test('public pages, responsiveness and API authentication',async({page,request},
  await expect(page.getByRole('button',{name:'Connect Microsoft 365'})).toBeDisabled();
  await expect(page.getByRole('heading',{name:'Google Drive',exact:true})).toBeVisible();
  await expect(page.getByRole('button',{name:'Choose from Google Drive'})).toBeDisabled();
+ await expect(page.getByRole('heading',{name:'OneDrive',exact:true})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Connect OneDrive',exact:true})).toBeDisabled();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
  await page.getByRole('button',{name:'Choose files'}).click();await expect(page.getByRole('dialog',{name:'Your private workspace'})).toBeVisible();await page.keyboard.press('Escape');
  const response=await request.get('/api/records');expect(response.status()).toBe(401);expect((await response.json()).error).toContain('Bearer');
  expect((await request.get('/api/health')).ok()).toBe(true);
+ const oneDrive=await request.post('/api/onedrive',{data:{action:'connect'}});expect(oneDrive.status()).toBe(401);
+});
+
+test('configured OneDrive connection requires a Retrieve sign-in',async({page})=>{
+ await page.route('**/api/health',route=>route.fulfill({json:{onedrive_configured:true}}));
+ await page.goto('/?tab=sources');
+ const button=page.getByRole('button',{name:'Connect OneDrive',exact:true});await expect(button).toBeEnabled();await button.click();
+ await expect(page.getByRole('dialog',{name:'Your private workspace'})).toBeVisible();
 });

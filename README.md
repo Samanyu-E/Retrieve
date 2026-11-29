@@ -50,3 +50,23 @@ npm test covers older-draft retrieval, missing values, percentage ranges, duplic
 
 Keep credentials, school/client documents, generated previews, and exports out of this public repository.
 
+# OneDrive through Composio
+
+Retrieve can connect personal OneDrive accounts using Composio-managed Microsoft OAuth. This connector uses deterministic API calls; an AI model and MCP transport are not required for file import.
+
+Set these **server-only** environment variables on the existing personal Vercel project `retrieve`, then redeploy:
+
+- `COMPOSIO_API_KEY`: a project API key with **Connected accounts → Read and write** and **Proxy execute (Legacy) → Write only**. Other permissions are not needed by this connector. Key permissions cannot be edited after creation.
+- `COMPOSIO_ONEDRIVE_AUTH_CONFIG_ID`: the `ac_...` ID of your **OneDrive**, OAuth 2.0, Composio Managed auth configuration in the same Composio project.
+- `RETRIEVE_APP_URL`: canonical site URL, default `https://retrieve-samanyu-e.vercel.app`. Preview sign-ins return to this canonical site.
+
+Never use a `NEXT_PUBLIC_` prefix for Composio credentials, put them in GitHub, or paste them into chat. The app displays a setup-pending state until the two required variables exist. Existing Supabase publishable configuration remains unchanged.
+
+In Retrieve, sign in, open **Sources → Connect OneDrive**, authorize your personal Microsoft account, and select files. This creates a connection owned by `retrieve:<verified Supabase user UUID>`; a Composio Playground connection under another user ID cannot be attached by pasting its ID. A working connection is reused when you open the picker again. Account ownership, toolkit, auth config, active status, and private sharing model are checked server-side before every file operation.
+
+Selected files import into the existing browser parsers and private Supabase snapshot/index/review workflow. **Refresh selected files** skips indexed versions and imports changed files with the source link, stable file identity, eTag, and modified time. It does not backfill older OneDrive versions, automatically discover new files, or continuously sync. School accounts remain subject to administrator consent. Word documents are not supported by Retrieve's parsers yet.
+
+The first OneDrive connector caps files at **4 MB**, below Vercel's 4.5 MB response limit. Manual uploads retain their 25 MB cap. Downloads use provider-issued links, never client-supplied URLs; the Composio key is sent only to Composio. Missing download URLs use the binary proxy fallback proven in the standalone diagnostic. Byte count and eTag are checked again before data reaches the browser. Shared shortcuts are excluded from this first picker.
+
+No new database tables or permissions are needed. OneDrive selections use existing owner-isolated `source_connections` rows with provider `microsoft` and `cursor.transport = "composio"`. Removing a document from Retrieve does not delete it from OneDrive. Previously imported snapshots remain private in Retrieve even if upstream access changes; full permission mirroring is outside this pilot.
+
