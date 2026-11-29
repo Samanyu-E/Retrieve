@@ -6,6 +6,9 @@ test('Image search switch starts off, keeps text results, and supports keyboard 
  await expect(toggle).toHaveAttribute('aria-checked','false');
  const input=page.getByRole('textbox',{name:'Search your documents'});await input.fill('Brand awareness');
  const count=await page.locator('.result-card').count();expect(count).toBeGreaterThan(0);
+ await expect(page.locator('.text-match-score')).toHaveCount(count);
+ const percentages=await page.locator('.text-match-score').allTextContents();
+ for(const text of percentages){expect(text).toMatch(/^\d+% text match$/);expect(Number.parseInt(text)).toBeGreaterThanOrEqual(0);expect(Number.parseInt(text)).toBeLessThanOrEqual(100);}
  await toggle.click();await expect(toggle).toHaveAttribute('aria-checked','true');
  await expect(page.getByText('Import files, then open Sources and select Index images for visual search.',{exact:false})).toBeVisible();
  await expect(page.locator('.result-card')).toHaveCount(count);await expect(input).toHaveValue('Brand awareness');
@@ -14,6 +17,8 @@ test('Image search switch starts off, keeps text results, and supports keyboard 
  await toggle.focus();await page.keyboard.press('Space');await expect(toggle).toHaveAttribute('aria-checked','false');
  await expect(page.getByText('Import files, then open Sources and select Index images for visual search.',{exact:false})).toBeHidden();
  await expect(input).toHaveValue('Brand awareness');await expect(page.locator('.result-card')).toHaveCount(count);
+ await page.getByRole('button',{name:'list view',exact:true}).click();await expect(page.locator('.text-match-score')).toHaveCount(count);
+ await page.getByRole('button',{name:'Clear search',exact:true}).click();await expect(page.locator('.match-score')).toHaveCount(0);
  expect(remote).toEqual([]);
 });
 test('real browser CLIP embeddings match an image description without an inference service',async({page},testInfo)=>{
@@ -35,4 +40,5 @@ test('real browser CLIP embeddings match an image description without an inferen
  expect(cosine(result.image,result.correct)).toBeGreaterThan(cosine(result.image,result.incorrect)+.05);
  const docs=[{id:'report',name:'Synthetic.pptx',kind:'pptx',createdAt:'2026-11-28',sections:[{id:'slide-1',text:'',title:'',visualIndex:{model:VISUAL_MODEL,items:[{vector:result.image}]}},{id:'slide-7',text:'',title:'',visualIndex:{model:VISUAL_MODEL,items:[{vector:result.logo,elementId:'bird-logo',bounds:{x:.8,y:0,w:.1,h:.1},colors:['blue']}]}}]}];
  const matches=rankVisualSections(docs,result.logoQuery,{query:'a blue bird logo in the top right corner'});expect(matches[0].section.id).toBe('slide-7');expect(matches[0].elementId).toBe('bird-logo');
+ expect(matches[0].visualMatchPercentage).toBe(Math.round(100*cosine(result.logo,result.logoQuery)));
 });

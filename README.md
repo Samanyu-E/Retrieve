@@ -71,6 +71,10 @@ The first OneDrive connector caps files at **4 MB**, below Vercel's 4.5 MB respo
 No new database tables or permissions are needed. OneDrive selections use existing owner-isolated `source_connections` rows with provider `microsoft` and `cursor.transport = "composio"`. Removing a document from Retrieve does not delete it from OneDrive. Previously imported snapshots remain private in Retrieve even if upstream access changes; full permission mirroring is outside this pilot.
 
 
+## Search match percentages
+
+Search result badges show text-query coverage and, when Image search is enabled, raw image/text cosine similarity as separate percentages. Text coverage counts each distinct normalized query word once, ignores stop words, and gives prefix matches one-quarter credit. Empty queries have no percentage. Image percentages exclude color/location ranking bonuses and are not calibrated probabilities of correctness. Combined hits keep both scores; no top-result normalization is applied.
+
 ## Visual description search (free, browser-local)
 
 Import documents, open Sources, and click **Index images for visual search**. Then turn on the **Image search** switch in Search and describe what you remember. Existing imports can be indexed without reimporting; newly imported files need the same indexing step. Image search starts off. Turning it on adds visual matches alongside text results; turning it off stops visual query processing. No paid model API or new account is required.

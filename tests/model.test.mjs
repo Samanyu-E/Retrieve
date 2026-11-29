@@ -24,3 +24,14 @@ test('invalid percentages and duplicate categories require review',()=>{
 test('numbers preserve missing values and zero',()=>{assert.equal(numberValue(''),null);assert.equal(numberValue(null),null);assert.equal(numberValue('0'),0);assert.equal(numberValue('1,234'),1234);assert.equal(numberValue('42%'),42);assert.equal(numberValue('unknown'),null);});
 test('removed source files are excluded from search',()=>{assert.equal(searchSections([{...DEMO_DOCUMENTS[0],sourceStatus:'removed'}],'').length,0);});
 test('native chart colors support visual keywords',()=>assert.equal(classifyColor('7754bd'),'purple'));
+
+test('text percentages measure query coverage independently of other results and ignore repeated words',()=>{
+ const docs=[{id:'d',name:'Notes.pdf',version:'v1',kind:'pdf',createdAt:'2026-11-29',sections:[{id:'a',text:'purple parking'},{id:'b',text:'purple'},{id:'c',text:'park'}]}];
+ const results=searchSections(docs,'purple parking purple');
+ assert.equal(results.find(r=>r.section.id==='a').textMatchPercentage,100);
+ assert.equal(results.find(r=>r.section.id==='b').textMatchPercentage,50);
+ assert.equal(searchSections(docs,'purple crowds price population')[0].textMatchPercentage,25);
+ assert.equal(searchSections(docs,'parking').find(r=>r.section.id==='c').textMatchPercentage,25);
+ assert(searchSections(docs,'').every(r=>r.textMatchPercentage===null));
+ assert(searchSections(docs,'the slide').every(r=>r.textMatchPercentage===null));
+});

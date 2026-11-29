@@ -24,3 +24,12 @@ test('combined search keeps text order, exact image selections and distinct sour
  assert.deepEqual(mergeSearchResults(text,[]),text);assert.deepEqual(mergeSearchResults([],images),images);
  assert.equal(text[0],a);assert.equal(text[0].elementId,undefined);
 });
+
+test('image percentages use raw similarity rather than ranking boosts and retain both scores on merged hits',()=>{
+ const image=vector().map((_,i)=>i===0?.4:i===1?Math.sqrt(.84):0);
+ const source=doc('logo',[{vector:image,elementId:'logo',bounds:{x:.8,y:0,w:.1,h:.1},colors:['blue']}]);
+ const matches=rankVisualSections([source],vector(),{query:'blue logo top right'});
+ assert.equal(matches[0].visualMatchPercentage,40);assert(matches[0].score>.4);
+ const merged=mergeSearchResults([{doc:source,section:source.sections[0],score:8,textMatchPercentage:75}],matches);
+ assert.equal(merged.length,1);assert.equal(merged[0].textMatchPercentage,75);assert.equal(merged[0].visualMatchPercentage,40);assert.equal(merged[0].elementId,'logo');
+});
