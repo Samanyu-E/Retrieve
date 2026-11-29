@@ -29,6 +29,6 @@ async function execute({id,kind,value}){
    const output=await model(tokenizer(value.slice(0,500),{padding:true,truncation:true}));vector=normalize(output.text_embeds.data);
   }else throw new Error('Unknown visual operation.');
   self.postMessage({id,vector});
- }catch{self.postMessage({id,error:'Visual model could not run. Check your connection, allow model downloads, and try a desktop browser.'});}
+ }catch(error){self.postMessage({id,error:'Visual model could not run. Check your connection, allow model downloads, and try a desktop browser.',detail:String(error?.message||error?.name||'Unknown').replace(/data:[^\s]+/g,'[local image omitted]').slice(0,800)});}
 }
 self.onmessage=event=>{queue=queue.then(()=>execute(event.data));};
