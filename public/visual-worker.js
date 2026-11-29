@@ -4,7 +4,7 @@ const MODEL='Xenova/clip-vit-base-patch32';
 const REVISION='6b7c523703ae26e39be4b03774966f8571c7f523';
 let library,vision,text,processor,tokenizer,queue=Promise.resolve();
 async function runtime(){
- if(!library)library=import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.web.min.js').then(m=>{
+ if(!library)library=import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js').then(m=>{
   m.env.allowLocalModels=false;
   m.env.backends.onnx.wasm.numThreads=1;
   m.env.backends.onnx.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/';

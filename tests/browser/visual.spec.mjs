@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {cosine} from '../../lib/visual-model.mjs';
+import {cosine,rankVisualSections,VISUAL_MODEL} from '../../lib/visual-model.mjs';
 test('Images mode explains indexing before model downloads begin',async({page})=>{
  const remote=[];page.on('request',r=>{if(r.url().includes('huggingface')||r.url().includes('jsdelivr'))remote.push(r.url());});
  await page.goto('/');await page.getByRole('button',{name:'Images',exact:true}).click();
@@ -15,8 +15,15 @@ test('real browser CLIP embeddings match an image description without an inferen
   const blob=await photo.blob(),image=await new Promise(resolve=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.readAsDataURL(blob);});
   const worker=new Worker('/visual-worker.js',{type:'module'});let sequence=0;
   const embed=(kind,value)=>new Promise((resolve,reject)=>{const id=++sequence;const timer=setTimeout(()=>reject(new Error('Visual worker timed out.')),180000);const listener=event=>{const data=event.data;if(data.id!==id||data.progress)return;clearTimeout(timer);worker.removeEventListener('message',listener);if(data.error)reject(new Error(data.error+' '+(data.detail||'')));else resolve(data.vector);};worker.addEventListener('message',listener);worker.postMessage({id,kind,value});});
-  try{return {image:await embed('image',image),correct:await embed('text','a photograph of a tiger'),incorrect:await embed('text','a red sports car on a road')};}finally{worker.terminate();}
+  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=256;const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,256,256);ctx.fillStyle='#159be7';
+  // A synthetic bird silhouette: body, head, upward wing, beak and tail.
+  ctx.beginPath();ctx.ellipse(126,151,66,40,-.3,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(179,110,28,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.moveTo(105,140);ctx.quadraticCurveTo(48,112,54,51);ctx.quadraticCurveTo(108,70,139,123);ctx.fill();
+  ctx.beginPath();ctx.moveTo(199,100);ctx.lineTo(233,89);ctx.lineTo(205,119);ctx.fill();ctx.beginPath();ctx.moveTo(80,149);ctx.lineTo(23,126);ctx.lineTo(58,171);ctx.lineTo(27,183);ctx.lineTo(93,182);ctx.fill();
+  try{return {image:await embed('image',image),correct:await embed('text','a photograph of a tiger'),incorrect:await embed('text','a red sports car on a road'),logo:await embed('image',canvas.toDataURL('image/png')),logoQuery:await embed('text','a blue bird logo')};}finally{worker.terminate();}
  });
  expect(result.image).toHaveLength(512);expect(result.image.every(Number.isFinite)).toBe(true);
  expect(cosine(result.image,result.correct)).toBeGreaterThan(cosine(result.image,result.incorrect)+.05);
+ const docs=[{id:'report',name:'Synthetic.pptx',kind:'pptx',createdAt:'2026-11-28',sections:[{id:'slide-1',text:'',title:'',visualIndex:{model:VISUAL_MODEL,items:[{vector:result.image}]}},{id:'slide-7',text:'',title:'',visualIndex:{model:VISUAL_MODEL,items:[{vector:result.logo,elementId:'bird-logo',bounds:{x:.8,y:0,w:.1,h:.1},colors:['blue']}]}}]}];
+ const matches=rankVisualSections(docs,result.logoQuery,{query:'a blue bird logo in the top right corner'});expect(matches[0].section.id).toBe('slide-7');expect(matches[0].elementId).toBe('bird-logo');
 });
