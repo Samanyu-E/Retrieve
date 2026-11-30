@@ -19,3 +19,5 @@
 .review-table.general td:first-child{width:22%}.review-table.general td:nth-child(2){width:13%}.review-table.general td:nth-child(3){width:27%}.review-table.general td:nth-child(4){width:10%}.review-table.general td:nth-child(5){width:18%}
 .review-table textarea,.review-table select{width:100%;border:1px solid #ded7e7;background:white;border-radius:4px;font-size:11px;padding:7px;resize:vertical;min-width:0}
 .file-badge.docx{background:#eaf0fc;color:#315eaa}.text-preview p{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.result-review-status{display:table;margin-bottom:10px;font-size:10px;line-height:1.4;max-width:100%}

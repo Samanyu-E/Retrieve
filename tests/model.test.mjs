@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DEMO_DOCUMENTS} from '../lib/demo.mjs';
-import {searchSections,defaultRows,validateRecord,approvedPayload,reviseRecord,numberValue,classifyColor} from '../lib/model.mjs';
+import {searchSections,defaultRows,validateRecord,approvedPayload,reviseRecord,numberValue,classifyColor,reviewElementId} from '../lib/model.mjs';
 test('a remembered visual description retrieves the older exact draft first',()=>{
  const results=searchSections(DEMO_DOCUMENTS,'the purple chart about why weekend shoppers skip downtown');
  assert.equal(results[0].doc.version,'Draft 2');assert.equal(results[0].section.location,'Slide 14');
@@ -34,4 +34,10 @@ test('text percentages measure query coverage independently of other results and
  assert.equal(searchSections(docs,'parking').find(r=>r.section.id==='c').textMatchPercentage,25);
  assert(searchSections(docs,'').every(r=>r.textMatchPercentage===null));
  assert(searchSections(docs,'the slide').every(r=>r.textMatchPercentage===null));
+});
+
+
+test('result badges use the same content selection as the review dialog',()=>{
+ const section={elements:[{id:'image',rows:[]},{id:'chart',rows:[{value:42}]},{id:'table',rows:[{value:12}]}]};
+ assert.equal(reviewElementId(section),'chart');assert.equal(reviewElementId(section,'image'),'image');assert.equal(reviewElementId({elements:[{id:'image',rows:[]}]}),'image');assert.equal(reviewElementId({elements:[]}),'manual');
 });

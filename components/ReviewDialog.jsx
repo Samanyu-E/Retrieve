@@ -7,13 +7,13 @@ import ContextSummary from "./ContextSummary";
 import SuggestionPanel from "./SuggestionPanel";
 import {applySuggestions} from "../lib/ai-suggestions.mjs";
 import {applyGeneralSuggestions} from "../lib/general-suggestions.mjs";
-import {id,defaultRows,validateRecord,approvedPayload,numberValue,generalRows,isGeneralRecord} from "../lib/model.mjs";
+import {id,defaultRows,validateRecord,approvedPayload,numberValue,generalRows,isGeneralRecord,reviewElementId} from "../lib/model.mjs";
 import {createExcel,download,recognizeImage} from "../lib/parsers";
 
 export default function ReviewDialog({selection,records,onClose,onPersist,onOriginal}){
   const {doc,section}=selection;
   const elements=section.elements?.length?section.elements:[{id:"manual",kind:"table",title:"Selected source",rows:[]}];
-  const [elementId,setElementId]=useState(selection.elementId||elements.find(e=>e.rows?.length)?.id||elements[0].id);
+  const [elementId,setElementId]=useState(reviewElementId(section,selection.elementId));
   function initial(eid){const existing=records.find(r=>r.documentId===doc.id&&r.sectionId===section.id&&r.elementId===eid);return existing?structuredClone(existing):{id:id(),documentId:doc.id,sectionId:section.id,elementId:eid,title:elements.find(e=>e.id===eid)?.title||section.title,rows:generalRows(defaultRows(elements.find(e=>e.id===eid),section),section.context),context:{...structuredClone(section.context||{}),scope:section.context?.scope||section.context?.population||"",recordType:"general"},status:"needs_review",revision:0,approvedAt:null};}
   const [working,setWorking]=useState(()=>initial(elementId)),[dirty,setDirty]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(""),[ocrText,setOcrText]=useState("");
   const general=isGeneralRecord(working);
