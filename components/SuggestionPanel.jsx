@@ -17,12 +17,12 @@ export default function SuggestionPanel({doc,section,elementId,reviewType,ocrTex
   }
   function apply(){const count=onApply(result,selected);setNotice(count?`${count} suggestions applied to empty fields or new rows. Review and save your changes.`:'Nothing changed. Existing fields and categories were preserved.');setSelected([]);}
   return <section className="ai-suggestions" aria-label="AI field suggestions" aria-busy={loading}>
-    <div><h3>Suggest fields with AI</h3><p>Suggest a description, reusable fields, and supporting context. Verify every draft against the original.</p></div>
+    <div><h3>Suggest context fields with AI</h3><p>Suggest a description, reusable fields, and supporting context. Verify every draft against the original.</p></div>
     {!config?<p role="status">Checking AI availability...</p>:!allowed?<p className="notice">{config.mode==='sample'?'AI is being tested on sample sources. Private-document suggestions are not enabled yet.':config.message}</p>:<>
       <label className="ai-option"><input type="checkbox" checked={consent} disabled={loading} onChange={e=>setConsent(e.target.checked)}/><span>I can send this selected source text to Cloudflare for AI suggestions. <a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/" target="_blank" rel="noreferrer">Data policy</a></span></label>
       {ocrText&&<label className="ai-option"><input type="checkbox" checked={includeOcr} disabled={loading} onChange={e=>setIncludeOcr(e.target.checked)}/><span>Include the OCR text below (unverified, first 6,000 characters).</span></label>}
     </>}
-    <button className="button secondary" disabled={!allowed||!consent||loading||busy} onClick={suggest}>{loading?'Generating suggestions...':'Suggest fields with AI'}</button>
+    <button className="button secondary" disabled={!allowed||!consent||loading||busy} onClick={suggest}>{loading?'Generating suggestions...':'Suggest context fields with AI'}</button>
     {loading&&<button className="text-button" onClick={()=>{requestRef.current?.abort();setLoading(false);setNotice('Stopped waiting. No fields were changed. A started request may still count toward the daily limit.');}}>Cancel suggestions</button>}
     {result&&<div className="ai-results">
       <p className="ai-source">{result.source.location} · {result.source.version}. Verify every suggestion against the original.</p>

@@ -23,7 +23,7 @@ test('AI suggestions require opt-in, preview evidence, preserve edits, and save 
   ]}});
  });
  const dialog=await signedInSample(page),panel=dialog.getByRole('region',{name:'AI field suggestions'});
- const suggest=panel.getByRole('button',{name:'Suggest fields with AI',exact:true});await expect(suggest).toBeDisabled();expect(posts).toBe(0);
+ const suggest=panel.getByRole('button',{name:'Suggest context fields with AI',exact:true});await expect(suggest).toBeDisabled();expect(posts).toBe(0);
  const description=dialog.getByLabel('Description (AI drafts require review)',{exact:true});
  const context=dialog.getByRole('region',{name:'Review context',exact:true});
  await dialog.getByLabel('Scope / applicability (optional)',{exact:true}).fill('');await dialog.getByLabel('Notes / exceptions (optional)',{exact:true}).fill('');
@@ -48,14 +48,14 @@ test('AI suggestions require opt-in, preview evidence, preserve edits, and save 
 test('unconfigured AI stays disabled and authenticated API rejects anonymous requests',async({page,request})=>{
  await page.route('**/api/suggest-fields',route=>route.fulfill({json:{available:false,mode:'off',message:'AI suggestions are awaiting setup and sample testing.'}}));
  await page.goto('/');await page.locator('.result-card').first().click();
- const panel=page.getByRole('region',{name:'AI field suggestions'});await expect(panel.getByRole('button',{name:'Suggest fields with AI'})).toBeDisabled();await expect(panel.getByText('AI suggestions are awaiting setup and sample testing.')).toBeVisible();
+ const panel=page.getByRole('region',{name:'AI field suggestions'});await expect(panel.getByRole('button',{name:'Suggest context fields with AI'})).toBeDisabled();await expect(panel.getByText('AI suggestions are awaiting setup and sample testing.')).toBeVisible();
  expect((await request.post('/api/suggest-fields',{data:{consent:true}})).status()).toBe(401);
 });
 test('AI allowance error leaves the review untouched',async({page})=>{
  test.skip(Boolean(process.env.RETRIEVE_TEST_URL),'Synthetic fixtures are isolated from production.');
  await page.route('**/api/suggest-fields',route=>route.request().method()==='GET'?route.fulfill({json:{available:true,mode:'sample'}}):route.fulfill({status:429,json:{error:'Daily AI pilot limit reached. Try after midnight UTC; manual editing is still available.'}}));
  const dialog=await signedInSample(page),panel=dialog.getByRole('region',{name:'AI field suggestions'});
- await panel.getByRole('checkbox',{name:/I can send this selected source text/}).check();await panel.getByRole('button',{name:'Suggest fields with AI',exact:true}).click();
+ await panel.getByRole('checkbox',{name:/I can send this selected source text/}).check();await panel.getByRole('button',{name:'Suggest context fields with AI',exact:true}).click();
  await expect(panel.getByRole('alert')).toContainText('Daily AI pilot limit reached');await expect(dialog.getByRole('spinbutton',{name:'Row 1 value',exact:true})).toHaveValue('42');
  await expect(panel.getByRole('button',{name:'Apply selected suggestions'})).toHaveCount(0);await expect(dialog.getByRole('button',{name:'Save review',exact:true})).toBeEnabled();
 });
