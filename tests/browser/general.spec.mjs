@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import fs from 'node:fs/promises';
+import JSZip from 'jszip';
 
 test('general document review supports a clause, date and amount without population or unit requirements',async({page})=>{
  await page.goto('/');await page.getByRole('textbox',{name:'Search your documents'}).fill('Contract renewal terms');await page.locator('.result-card').first().click();
@@ -21,3 +22,15 @@ test('existing numeric records stay in their original format until explicitly co
  await expect(dialog.getByText('This saved record uses the original numeric format.',{exact:false})).toBeVisible();await expect(dialog.getByLabel('Row 1 type',{exact:true})).toHaveCount(0);await expect(dialog.getByRole('button',{name:'JSON',exact:true})).toBeEnabled();
  await dialog.getByRole('button',{name:'Use general fields',exact:true}).click();await expect(dialog.getByLabel('Row 1 type',{exact:true})).toHaveValue('number');await expect(dialog.getByLabel('Row 1 scope',{exact:true})).toHaveValue('Weekend shoppers only');await expect(dialog.getByRole('button',{name:'JSON',exact:true})).toBeDisabled();await expect(dialog.getByLabel('Row 1 verified against original',{exact:true})).not.toBeChecked();
 });
+
+
+test('real browser Word parsing retains native clauses, table types and referenced footnotes',async({page})=>{
+ const zip=new JSZip();zip.file('word/document.xml','<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Ac</w:t></w:r><w:r><w:t>me contract</w:t><w:footnoteReference w:id="1"/></w:r></w:p><w:p><w:r><w:t>The agreement renews for one year.</w:t></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Field</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Value</w:t></w:r></w:p></w:tc></w:tr><w:tr><w:tc><w:p><w:r><w:t>Party</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Acme</w:t></w:r></w:p></w:tc></w:tr></w:tbl></w:body></w:document>');
+ zip.file('word/footnotes.xml','<w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:footnote w:id="1"><w:p><w:r><w:t>Subject to confirmation.</w:t></w:r></w:p></w:footnote></w:footnotes>');
+ const parser=(await fs.readFile('lib/parsers.js','utf8')).replaceAll('import("jszip")',"Promise.resolve({default:window.JSZip})").replaceAll("import('jszip')","Promise.resolve({default:window.JSZip})");
+ await page.route('**/__word_test__/parsers.js',route=>route.fulfill({contentType:'text/javascript',body:parser}));await page.route('**/__word_test__/model.mjs',route=>route.fulfill({contentType:'text/javascript',path:'lib/model.mjs'}));
+ await page.goto('/');await page.addScriptTag({path:'node_modules/jszip/dist/jszip.min.js'});
+ const doc=await page.evaluate(async bytes=>{const {parseFile}=await import('/__word_test__/parsers.js');return parseFile(new File([new Uint8Array(bytes)],'Agreement.docx'));},Array.from(await zip.generateAsync({type:'uint8array'})));
+ expect(doc.kind).toBe('docx');expect(doc.sections).toHaveLength(2);expect(doc.sections[0].text).toBe('Acme contract\nThe agreement renews for one year.');expect(doc.sections[0].context.footnotes).toBe('Subject to confirmation.');expect(doc.sections[0].location).toBe('Body paragraphs 1-2');expect(doc.sections[1].elements[0].rows[0].value).toBe('Acme');expect(doc.sections[1].elements[0].rows[0].valueType).toBe('text');
+});
+

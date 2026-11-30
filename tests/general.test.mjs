@@ -41,6 +41,11 @@ test('AI applies selected new fields only, preserves edits, and invalidates appr
   const before=structuredClone(record),result=applyGeneralSuggestions(record,response,response.suggestions.map(s=>s.id));
   assert.deepEqual(record,before);assert.equal(result.record.rows[0].value,1400);assert.equal(result.record.context.description,'My description');assert.equal(result.record.rows.length,3);assert.equal(result.record.rows[1].needsReview,true);assert.equal(result.record.status,'needs_review');assert.equal(result.record.approvedAt,null);assert(result.record.context.aiSuggestions.fields.some(s=>s.label==='Clause'&&s.quote==='The agreement renews for one year.'));
 });
+test('numeric citations retain a printed minus sign and cannot take digits from scientific notation',()=>{
+  const source=suggestionSource({...section,text:'Balance: -42.\nRate: 1e3'},'manual'),block=source.blocks.find(b=>b.kind==='Source text');
+  const output={description:[],scope:[],notes:[],fields:[{...item('Balance','-42','number','Balance: -42.'),evidenceId:block.id},{...item('Wrong sign','42','number','Balance: -42.'),evidenceId:block.id},{...item('Wrong rate','3','number','Rate: 1e3'),evidenceId:block.id}]};
+  const checked=validateGeneralSuggestions(output,source);assert.equal(checked.omitted,2);assert.equal(checked.suggestions.find(s=>s.field==='field').value,-42);
+});
 test('server selects general schema explicitly and retains source authentication and quota',async()=>{
   let body,quota=0;
   const handler=createSuggestionsHandler({env:{CLOUDFLARE_ACCOUNT_ID:'a'.repeat(32),CLOUDFLARE_API_TOKEN:'test',RETRIEVE_AI_MODE:'enabled'},authenticate:async()=>({id:'owner'}),loadSource:async()=>({doc,section}),reserve:async()=>{quota++;return true;},fetchImpl:async(_url,init)=>{body=JSON.parse(init.body);return Response.json({result:{response:output()}});}});
@@ -48,3 +53,4 @@ test('server selects general schema explicitly and retains source authentication
   const response=await handler(request('general'));assert.equal(response.status,200);assert(body.response_format.json_schema.properties.fields);assert.equal(quota,1);assert.equal((await response.json()).suggestions.find(s=>s.label==='Amount').value,1250);
   assert.equal((await handler(request('bad'))).status,400);assert.equal(quota,1);
 });
+
