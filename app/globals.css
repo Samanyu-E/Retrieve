@@ -20,4 +20,4 @@
 .review-table textarea,.review-table select{width:100%;border:1px solid #ded7e7;background:white;border-radius:4px;font-size:11px;padding:7px;resize:vertical;min-width:0}
 .file-badge.docx{background:#eaf0fc;color:#315eaa}.text-preview p{white-space:pre-wrap;overflow-wrap:anywhere}
 
-.result-review-status{display:table;margin-bottom:10px;font-size:10px;line-height:1.4;max-width:100%}
+.card-title-row h3{flex:1;min-width:0}.result-review-status{display:inline-flex;flex-shrink:0;margin:0;padding:4px 6px;font-size:9px;line-height:1.4;white-space:nowrap;max-width:100%}
