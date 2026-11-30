@@ -3,7 +3,7 @@ create extension if not exists vector with schema extensions;
 create table public.documents (
  id uuid primary key, owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
  name text not null check(length(name) between 1 and 300), family text not null, version text not null,
- kind text not null check(kind in ('pptx','pdf','xlsx','csv','image')),
+ kind text not null check(kind in ('docx','pptx','pdf','xlsx','csv','image')),
  source text not null check(source in ('upload','microsoft','google')), source_url text, source_item_id text, source_etag text,
  source_status text not null default 'available' check(source_status in ('available','removed')),
  fingerprint text not null, storage_path text, file_size bigint not null default 0 check(file_size between 0 and 26214400),
@@ -87,8 +87,8 @@ begin
  return new;
 end $$;
 create trigger enforce_section_owner before insert or update on public.document_sections for each row execute function public.guard_section_owner();
-create function public.guard_record() returns trigger language plpgsql security invoker set search_path='' as $$
-declare r jsonb; seen text[]:='{}'; k text;
+create or replace function public.guard_record() returns trigger language plpgsql security invoker set search_path='' as $$
+declare r jsonb; seen text[]:='{}'; k text; general boolean; v text;
 begin
  if not exists(select 1 from public.document_sections s where s.id=new.section_id and s.document_id=new.document_id and s.owner_id=new.owner_id) then
   raise exception 'Evidence is not in this workspace.';
@@ -100,15 +100,30 @@ begin
   if new.rows is distinct from old.rows or new.context is distinct from old.context then new.status:='needs_review'; end if;
  else new.revision:=1;
  end if;
+ general:=coalesce(new.context->>'recordType','')='general';
  if new.status='approved' then
   if jsonb_array_length(new.rows)=0 then raise exception 'An approved record requires data.'; end if;
   for r in select value from jsonb_array_elements(new.rows) loop
-   if coalesce(trim(r->>'category'),'')='' or coalesce(trim(r->>'unit'),'')='' or coalesce(trim(r->>'population'),'')='' or jsonb_typeof(r->'value') is distinct from 'number' or coalesce(r->>'needsReview','true')<>'false' then
-    raise exception 'Resolve missing fields and review flags before approval.';
+   if coalesce(trim(r->>'category'),'')='' or r->'needsReview' is distinct from 'false'::jsonb then raise exception 'Resolve missing fields and review flags before approval.'; end if;
+   if general then
+    if coalesce(r->>'valueType','') not in ('text','number','date') then raise exception 'Choose a valid field type.'; end if;
+    if r->>'valueType'='number' and jsonb_typeof(r->'value') is distinct from 'number' then raise exception 'A numeric field requires a number.'; end if;
+    if r->>'valueType' in ('text','date') and (jsonb_typeof(r->'value') is distinct from 'string' or coalesce(trim(r->>'value'),'')='') then raise exception 'A text or date field requires a value.'; end if;
+    if r->>'valueType'='date' then
+     v:=r->>'value';
+     if v !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' or left(v,4)='0000' then raise exception 'Use a valid YYYY-MM-DD date.'; end if;
+     begin
+      if to_char(v::date,'YYYY-MM-DD')<>v then raise exception 'Use a valid YYYY-MM-DD date.'; end if;
+     exception when datetime_field_overflow or invalid_datetime_format then raise exception 'Use a valid YYYY-MM-DD date.';
+     end;
+    end if;
+    k:=lower(trim(r->>'category'))||'|'||lower(coalesce(trim(r->>'series'),''))||'|'||lower(trim(coalesce(nullif(r->>'scope',''),new.context->>'scope','')));
+   else
+    if coalesce(trim(r->>'unit'),'')='' or coalesce(trim(r->>'population'),'')='' or jsonb_typeof(r->'value') is distinct from 'number' then raise exception 'Resolve missing fields and review flags before approval.'; end if;
+    k:=lower(trim(r->>'category'))||'|'||lower(coalesce(trim(r->>'series'),''))||'|'||lower(trim(r->>'population'));
    end if;
-   if lower(r->>'unit') in ('percent','percentage','%') and ((r->>'value')::numeric<0 or (r->>'value')::numeric>100) then raise exception 'Percentage is out of range.'; end if;
-   k:=lower(trim(r->>'category'))||'|'||lower(coalesce(trim(r->>'series'),''))||'|'||lower(trim(r->>'population'));
-   if k=any(seen) then raise exception 'Resolve duplicate categories before approval.'; end if;
+   if (not general or r->>'valueType'='number') and lower(r->>'unit') in ('percent','percentage','%') and ((r->>'value')::numeric<0 or (r->>'value')::numeric>100) then raise exception 'Percentage is out of range.'; end if;
+   if k=any(seen) then raise exception 'Resolve duplicate fields before approval.'; end if;
    seen:=array_append(seen,k);
   end loop;
   new.approved_at:=now();

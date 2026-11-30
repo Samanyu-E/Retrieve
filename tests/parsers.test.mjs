@@ -30,3 +30,25 @@ test('Excel exports typed numbers and literal text safely with complete provenan
 test('CSV indexing retains source context and fingerprints exact bytes',async()=>{
  const file=new File(['Category,Percent,Population\nParking,42%,Weekend shoppers only'],'Study.csv');const a=await parseFile(file),b=await parseFile(file);assert.equal(a.fingerprint,b.fingerprint);assert.equal(a.sections[0].elements[0].rows[0].value,42);assert(a.sections[0].context.population.includes('Weekend shoppers only'));
 });
+
+test('Word imports visible text, typed tables and only referenced notes with honest locations',async()=>{
+ const zip=new JSZip();
+ zip.file('word/document.xml','<w:document xmlns:w="w"><w:body><w:p><w:r><w:t>Ac</w:t></w:r><w:r><w:t>me agreement</w:t></w:r><w:del><w:r><w:t> Deleted clause</w:t></w:r></w:del><w:r><w:footnoteReference w:id="1"/></w:r></w:p><w:tbl><w:tr><w:tc><w:p><w:r><w:t>Field</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Value</w:t></w:r></w:p></w:tc></w:tr><w:tr><w:tc><w:p><w:r><w:t>Party</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Acme</w:t></w:r></w:p></w:tc></w:tr><w:tr><w:tc><w:p><w:r><w:t>Due</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>2026-12-15</w:t></w:r></w:p></w:tc></w:tr><w:tr><w:tc><w:p><w:r><w:t>Total</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>1250</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p><w:r><w:t>Final paragraph</w:t></w:r></w:p></w:body></w:document>');
+ zip.file('word/footnotes.xml','<w:footnotes xmlns:w="w"><w:footnote w:id="1"><w:p><w:r><w:t>Subject to confirmation.</w:t></w:r></w:p></w:footnote><w:footnote w:id="2"><w:p><w:r><w:t>Unrelated note.</w:t></w:r></w:p></w:footnote></w:footnotes>');
+ const doc=await parseFile(new File([await zip.generateAsync({type:'uint8array'})],'Agreement.docx'));
+ assert.equal(doc.kind,'docx');assert.equal(doc.sections.length,3);assert.equal(doc.sections[0].text,'Acme agreement');assert.equal(doc.sections[0].context.footnotes,'Subject to confirmation.');assert.equal(doc.sections[1].location,'Body table 1');
+ const rows=doc.sections[1].elements[0].rows;assert.equal(rows[0].value,'Acme');assert.equal(rows[0].valueType,'text');assert.equal(rows[1].valueType,'date');assert.equal(rows[2].value,1250);assert(rows.every(r=>r.needsReview));
+ assert.equal(doc.sections[2].location,'Body paragraphs 10-10');assert.equal(doc.sections[2].context.footnotes,'');assert(!JSON.stringify(doc.sections).includes('Deleted clause'));assert(!JSON.stringify(doc.sections).includes('Unrelated note.'));
+});
+
+test('Word rejects expanded XML over its limit and unsupported declarations',async()=>{
+ for(const xml of ['<w:document>'+ 'x'.repeat(8*1024*1024)+'</w:document>','<!DOCTYPE test [<!ENTITY x "unsafe">]><document/>']){
+  const zip=new JSZip();zip.file('word/document.xml',xml);const file=new File([await zip.generateAsync({type:'uint8array',compression:'DEFLATE'})],'Unsafe.docx');await assert.rejects(parseFile(file),/limit|declarations/);
+ }
+});
+
+test('general Excel exports preserve text, dates, numeric amounts, types and context',async()=>{
+ const payload={schema:'retrieve.record.v2',id:'r',status:'approved',context:{scope:'Matter A',footnotes:'Pricing subject to confirmation.'},source:{filename:'Agreement.docx',version:'v1'},values:[{field:'Clause',value:'=literal contract wording',value_type:'text',scope:'Matter A'},{field:'Amount',value:1250,value_type:'number',unit:'USD'},{field:'Due',value:'2026-12-15',value_type:'date'}]};
+ const zip=await JSZip.loadAsync(await createExcel(payload)),xml=await zip.file('xl/worksheets/sheet1.xml').async('string');
+ assert(xml.includes('<c r="C3"><v>1250</v></c>'));assert(xml.includes('=literal contract wording'));assert(!xml.includes('<f>'));assert(xml.includes('2026-12-15'));assert(xml.includes('Value type'));assert(xml.includes('Matter A'));assert(xml.includes('autoFilter ref="A1:R4"'));assert.equal(JSON.parse(await zip.file('retrieve-provenance.json').async('string')).schema,'retrieve.record.v2');
+});

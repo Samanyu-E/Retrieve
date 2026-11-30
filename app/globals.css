@@ -13,3 +13,9 @@
 /* Optional AI suggestions stay separate from editable, reviewed fields. */
 .ai-suggestions{border:1px solid var(--border,#e6e1ed);border-radius:14px;padding:18px;margin:20px 0;background:#faf8fd;min-width:0}
 .ai-suggestions h3{margin:0 0 6px}.ai-suggestions p{font-size:13px;line-height:1.6}.ai-option{display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.6;margin:14px 0;cursor:pointer}.ai-option input[type=checkbox]{flex:0 0 auto;width:16px;height:16px;margin-top:3px;accent-color:#7754bd}.ai-option span{min-width:0;overflow-wrap:anywhere}.ai-option a{color:#6745a2;text-decoration:underline}.ai-value{display:block;white-space:pre-wrap}.ai-suggestion{border-top:1px solid #e6e1ed;margin-top:14px}.ai-suggestion blockquote{margin:8px 0 16px 26px;border-left:3px solid #c8b9df;padding-left:12px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.ai-suggestion small{display:block;font-size:11px;color:#655875;margin-bottom:4px}.ai-source{color:#655875}.ai-suggestions>.text-button{display:block;margin-top:10px}
+
+/* General review fields retain horizontal scrolling on narrow screens. */
+.review-table.general{min-width:720px;table-layout:fixed}
+.review-table.general td:first-child{width:22%}.review-table.general td:nth-child(2){width:13%}.review-table.general td:nth-child(3){width:27%}.review-table.general td:nth-child(4){width:10%}.review-table.general td:nth-child(5){width:18%}
+.review-table textarea,.review-table select{width:100%;border:1px solid #ded7e7;background:white;border-radius:4px;font-size:11px;padding:7px;resize:vertical;min-width:0}
+.file-badge.docx{background:#eaf0fc;color:#315eaa}.text-preview p{white-space:pre-wrap;overflow-wrap:anywhere}

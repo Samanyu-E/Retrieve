@@ -1,13 +1,13 @@
 # Retrieve
 
-Find an exact slide, page, or table from past research, verify its meaning, and reuse approved data with its source attached.
+Find information in past documents, verify it against the original, and reuse approved text, dates, and numbers with the source attached. Retrieve is a general document workspace for legal, accounting, consulting, research, and other document-based teams.
 
 ## Working prototype
 
 - Four connected screens: Sources, Search, Source preview, and Review/export.
 - A clearly labeled synthetic collection works without an account. Demo review changes stay in local browser storage.
 - Supabase email/password accounts, private file snapshots, document index, structured records, and immutable approval events. Row Level Security isolates each account.
-- Browser parsing of native PowerPoint text, charts, tables, and images; PDF text and rendered pages; basic Excel/CSV tables. Optional local OCR reads image text. OCR cannot infer reliable chart values automatically.
+- Browser parsing of Word DOCX body paragraphs/tables and native PowerPoint text, charts, tables, and images; PDF text and rendered pages; basic Excel/CSV tables. Optional local OCR reads image text. OCR cannot infer reliable chart values automatically.
 - Keyword search with text, native chart color tags, file type and latest-version filters. Earlier indexed drafts remain searchable.
 - Editable fields, required-value and duplicate checks, explicit approval, Excel and typed JSON exports with units, population, footnotes, version, file fingerprint and source location.
 - Authenticated read-only GET /api/records and GET /api/records?id=UUID. Unapproved records return HTTP 409 with needs_review; missing/inaccessible records return 404.
@@ -91,7 +91,7 @@ Model and runtime sources: https://huggingface.co/Xenova/clip-vit-base-patch32 (
 
 The review screen offers **Suggest fields with AI**. Cloudflare Workers AI receives only the selected section text, applicable source context and selected native rows. The user can opt to include up to 6,000 characters of locally recognized OCR text. Previews, image bytes, vectors, other documents and source URLs are not sent. Section titles are included and may contain a filename when the original has no readable heading. The source is capped at 10,000 characters, with a visible warning when truncated.
 
-Suggestions appear in a preview with exact source quotes. Descriptions are AI drafts. If the model abstains, a meaningful source heading can be copied instead; the preview and saved provenance explicitly label this as a copied heading, not AI interpretation. Generic headings and filenames are excluded from this fallback. Population, footnotes and categories must quote source text verbatim. Already identified native footnotes are copied in full, labelled as source context, rather than being reconstructed by the model. Unsupported citations are omitted; exact quote matching alone does not prove the suggestion is factually correct. Apply fills only empty context fields and adds missing categories as rows with **null values and review flags**. Existing edits, values and approval history are preserved. Applying anything resets the review status, and saving/approval remain explicit actions. Description and AI evidence/source provenance are carried into JSON and Excel exports.
+Suggestions appear in a preview with exact source quotes. New general reviews suggest a description, scope, notes, and reusable typed fields (text, number, date). Text and date values must appear verbatim in the cited source. Numeric values must be explicitly printed, never estimated or calculated; number formatting commas are removed, and any suggested unit must be printed in the same quote. This is source extraction, not legal or accounting advice. Invalid citations are omitted. AI drafts and copied source context are labelled separately. Applying suggestions fills only empty context fields and appends new fields with review flags; it never replaces existing values. Save and approval remain explicit. Older numeric reviews keep their original suggestion format until explicitly converted.
 
 ### Free setup and staged activation
 
@@ -107,6 +107,19 @@ Model: `@cf/meta/llama-3.3-70b-instruct-fp8-fast`, fixed server-side. The smalle
 
 The pilot reserves at most **10 requests per confirmed user and 100 total per UTC day** using an atomic database counter across server instances. Failed/cancelled requests may count. Cloudflare's separate free compute allocation is shared across the Cloudflare account and can stop requests earlier; these request limits do not guarantee a fixed number of neurons. Keep the Cloudflare account on Workers Free for the provider-side spending boundary. Manual editing continues when a limit is reached. Quota counters contain no document content and are pruned after seven days.
 
-Cloudflare still receives selected content. Its no-training and standard inference retention commitments have legal/security exceptions; review the [Workers AI data policy](https://developers.cloudflare.com/workers-ai/platform/data-usage/). This is not local-only document processing. This initial implementation does not interpret image pixels or estimate numeric chart values.
+Cloudflare still receives selected content. Its no-training and standard inference retention commitments have legal/security exceptions; review the [Workers AI data policy](https://developers.cloudflare.com/workers-ai/platform/data-usage/). This is not local-only document processing. This implementation does not interpret image pixels, infer unstated legal obligations, calculate accounting results, or estimate numeric chart values.
 
 Automated tests use synthetic, mocked provider responses. Passing them verifies access, citation validation, merge behavior and UI flow, **not live model accuracy**. A live evaluation is still required before private-document AI is activated.
+
+
+## General document review
+
+New reviews use optional Scope / applicability and Notes / exceptions instead of requiring a research population. Fields can contain text (including clauses and names), numbers (amounts and metrics), or ISO dates (YYYY-MM-DD). Units and scope are optional. Every field still has a source location and verification flag; edits reset approval. General JSON uses `retrieve.record.v2` and fields `field`, `value`, `value_type`, `unit`, and `scope`. The API collection envelope is v2 when any returned record uses v2; consumers must inspect each record schema. Existing saved records and approval snapshots are preserved and export as v1. Use **Use general fields** on an older review to convert its working copy; this resets verification and requires saving and approving again.
+
+Excel preserves numeric cells, literal text/ISO dates, declared value types, context and source provenance. Text beginning with formula characters stays literal. JSON and Excel exports remain approval-only.
+
+DOCX import reads visible body text and basic tables, joins split runs, excludes deleted text, and includes referenced footnotes/endnotes. Locations identify body paragraph ranges or table numbers, not invented page numbers. It is a native text/table preview, not a Word renderer or redline viewer. Headers/footers, comments, complex fields, exact layout, and embedded image search in Word are not supported. Verify the original before reuse. Expanded main XML is capped at 8 MB, note XML at 2 MB each; 100 sections and 250,000 body text characters per document. Manual files stay capped at 25 MB and OneDrive files at 4 MB.
+
+Existing deployments apply `supabase/general-records.sql`; fresh installs use the updated `supabase/schema.sql`. `supabase/test-general-records.sql` tests typed approvals, invalid dates/values, legacy requirements, audit events, approval invalidation and cross-account visibility inside a rolled-back transaction. `tests/general.test.mjs` and browser tests cover typed/manual/AI review and compatibility. Set `RETRIEVE_AI_SAMPLE_CHECK=general` for one deployment to run three synthetic legal/accounting/project checks against Workers AI, then set it to 0. These requests consume free inference allowance separately from interactive quotas.
+
+This broadens the prototype workflow. It does not add firm-specific compliance certification, team administration, retention/legal-hold policies, or professional advice. Test representative nonconfidential documents before using sensitive client material.

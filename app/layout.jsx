@@ -2,7 +2,7 @@ import "./globals.css";
 
 export const metadata = {
   title: "Retrieve — Good work, found again",
-  description: "Find the exact slide. Keep its context. Reuse work with confidence.",
+  description: "Find information in your documents. Verify it against the original. Reuse it with context.",
   robots: { index: false, follow: false },
 };
 
