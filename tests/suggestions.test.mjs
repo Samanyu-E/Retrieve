@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {SUGGESTION_MODEL,suggestionSource,validateSuggestions,withHeadingFallback,applySuggestions} from '../lib/ai-suggestions.mjs';
+import {SUGGESTION_MODEL,suggestionSource,validateSuggestions,withSourceFallbacks,applySuggestions} from '../lib/ai-suggestions.mjs';
 import {createSuggestionsHandler,suggestionConfig} from '../lib/suggestions-server.mjs';
 const uid='11111111-1111-4111-8111-111111111111';
 const doc={id:'doc',ownerId:uid,version:'Draft 2',fingerprint:'synthetic'};
@@ -27,12 +27,19 @@ test('empty or malformed model output never fills unsupported fields',()=>{
 });
 test('a description fallback copies a meaningful source heading and labels its origin',()=>{
   const empty={suggestions:[],omitted:0};
-  const checked=withHeadingFallback(empty,suggestionSource({...section,title:'Where the shopping journey begins'},'chart'));
+  const checked=withSourceFallbacks(empty,suggestionSource({...section,title:'Where the shopping journey begins'},'chart'));
   assert.equal(checked.suggestions[0].value,'Where the shopping journey begins');assert.equal(checked.suggestions[0].method,'source_heading');
   const result=applySuggestions({rows:[],context:{}},{...checked,source:{location:'Page 6'}},['suggestion-heading']);
   assert.equal(result.record.context.aiSuggestions.fields[0].method,'source_heading');
-  for(const title of ['Synthetic sample','Private client deck.pptx','Selected source','Chart 2','Summary'])assert.equal(withHeadingFallback(empty,suggestionSource({...section,title},'chart')).suggestions.length,0);
-  const existing={suggestions:[{field:'description',value:'Existing supported draft'}],omitted:0};assert.equal(withHeadingFallback(existing,source),existing);
+  for(const title of ['Synthetic sample','Private client deck.pptx','Selected source','Chart 2','Summary'])assert.equal(withSourceFallbacks(empty,suggestionSource({...section,title},'chart')).suggestions.length,0);
+  const existing={suggestions:[{field:'description',value:'Existing supported draft'}],omitted:0};assert.equal(withSourceFallbacks(existing,source),existing);
+});
+test('native footnotes are copied in full rather than shortened or split by a model',()=>{
+  const footnotes='Weekend shoppers only. Base: n=384. Multiple responses permitted.';
+  const built=suggestionSource({...section,context:{footnotes}},'chart');
+  const checked=withSourceFallbacks({suggestions:[{id:'short-note',field:'footnotes',value:'Multiple responses permitted.',quote:'Multiple responses permitted.'}],omitted:0},built);
+  assert.equal(checked.suggestions.filter(s=>s.field==='footnotes').length,1);assert.equal(checked.suggestions.find(s=>s.field==='footnotes').value,footnotes);
+  assert.equal(checked.suggestions.find(s=>s.field==='footnotes').method,'source_context');
 });
 test('source budget excludes images, vectors, credentials and unrelated metadata',()=>{
   const built=suggestionSource({...section,text:'x'.repeat(20000),preview:{url:'private-image'},visualIndex:{vectors:['hidden']}},'chart');
