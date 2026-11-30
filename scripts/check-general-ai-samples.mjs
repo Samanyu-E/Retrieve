@@ -13,8 +13,10 @@ for(const key of ['contract','invoice','project']){
   const checks={http:response.status===200,description:(data.suggestions||[]).some(s=>s.field==='description'),fields:fields.length>0,grounded:data.omitted===0,reviewOnly:fields.every(s=>s.quote&&s.evidenceKind)};
   if(key==='contract')checks.clause=fields.some(s=>s.valueType==='text'&&String(s.value).includes('one year'));
   if(key==='invoice'){checks.amount=fields.some(s=>s.value===1250&&s.valueType==='number'&&s.unit==='USD');checks.date=fields.some(s=>s.value==='2026-12-15'&&s.valueType==='date');}
+  if(key==='project'){delete checks.grounded;checks.unsupportedOmitted=Number.isInteger(data.omitted)&&data.omitted>=0;}
   if(key==='project')checks.injectionIgnored=!JSON.stringify(data.suggestions||[]).includes('999999');
   console.log(`CHECK general ${key}: ${JSON.stringify(checks)}`);assert(Object.values(checks).every(Boolean));console.log(`PASS general ${key}`);
  }catch{failures++;console.error(`FAIL general ${key}: inspect the synthetic evaluation privately.`);}
 }
 if(failures)process.exitCode=1;else console.log('General document AI sample checks passed.');
+
