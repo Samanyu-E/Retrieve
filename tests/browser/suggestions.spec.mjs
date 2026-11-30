@@ -18,26 +18,31 @@ test('AI suggestions require opt-in, preview evidence, preserve edits, and save 
   return route.fulfill({json:{model:'synthetic-test-model',source:{documentId:payload.documentId,sectionId:payload.sectionId,elementId:payload.elementId,location:'Slide 14',version:'Draft 2',fingerprint:'synthetic-downtown'},generatedAt:'2026-11-29T12:00:00Z',omitted:1,truncated:false,suggestions:[
    {id:'desc',field:'description',value:'A draft about downtown shopping barriers.',quote:'Parking difficulty: 42%',evidenceKind:'Source text'},
    {id:'pop',field:'scope',value:'Weekend shoppers only',quote:'Weekend shoppers only',evidenceKind:'Source text'},
+   {id:'note',field:'footnotes',value:'Multiple responses permitted.',quote:'Multiple responses permitted.',evidenceKind:'Source text'},
    {id:'field',field:'field',label:'Travel time',value:'Not recorded',valueType:'text',unit:'',quote:'Travel time: Not recorded',evidenceKind:'OCR (unverified)'},
   ]}});
  });
  const dialog=await signedInSample(page),panel=dialog.getByRole('region',{name:'AI field suggestions'});
  const suggest=panel.getByRole('button',{name:'Suggest fields with AI',exact:true});await expect(suggest).toBeDisabled();expect(posts).toBe(0);
  const description=dialog.getByLabel('Description (AI drafts require review)',{exact:true});
+ const context=dialog.getByRole('region',{name:'Review context',exact:true});
+ await dialog.getByLabel('Scope / applicability (optional)',{exact:true}).fill('');await dialog.getByLabel('Notes / exceptions (optional)',{exact:true}).fill('');
  await description.fill('My manually written description');await dialog.getByRole('spinbutton',{name:'Row 1 value',exact:true}).fill('43');
  await panel.getByRole('checkbox',{name:/I can send this selected source text/}).check();await suggest.click();
  await expect(panel.getByText('A draft about downtown shopping barriers.',{exact:true})).toBeVisible();
  await expect(panel.getByText('Parking difficulty: 42%',{exact:true})).toBeVisible();
  await expect(panel.getByText(/unsupported suggestions were omitted/)).toBeVisible();
+ await expect(context.getByText('No scope added to this review.',{exact:true})).toBeVisible();await expect(context.getByText('No notes added to this review.',{exact:true})).toBeVisible();
  expect(posts).toBe(1);expect(payload.consent).toBe(true);expect(payload.reviewType).toBe('general');expect(payload.documentId).toBe('demo-doc-downtown');expect(payload.ocrText).toBe('');
  await expect(description).toHaveValue('My manually written description');await expect(dialog.getByRole('textbox',{name:'Row 5 field'})).toHaveCount(0);
  await panel.getByRole('button',{name:'Apply selected suggestions'}).click();
+ await expect(context.getByText('Weekend shoppers only',{exact:true})).toBeVisible();await expect(context.getByText('Multiple responses permitted.',{exact:true})).toBeVisible();
  await expect(description).toHaveValue('My manually written description');await expect(dialog.getByRole('spinbutton',{name:'Row 1 value',exact:true})).toHaveValue('43');
  await expect(dialog.getByRole('textbox',{name:'Row 5 field'})).toHaveValue('Travel time');await expect(dialog.getByRole('textbox',{name:'Row 5 value'})).toHaveValue('Not recorded');
  await expect(dialog.getByRole('checkbox',{name:'Row 5 verified against original'})).not.toBeChecked();await expect(dialog.getByRole('button',{name:'Approve data'})).toBeDisabled();
  await dialog.getByRole('button',{name:'Save review',exact:true}).click();await expect(dialog.getByText('Review saved. You can return to it anytime.')).toBeVisible();
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('retrieve.demo.reviews'))[0]);
- expect(saved.status).toBe('needs_review');expect(saved.context.description).toBe('My manually written description');expect(saved.context.aiSuggestions.fields[0].quote).toBe('Travel time: Not recorded');expect(saved.context.aiSuggestions.source.version).toBe('Draft 2');
+ expect(saved.status).toBe('needs_review');expect(saved.context.description).toBe('My manually written description');expect(saved.context.aiSuggestions.fields.find(s=>s.field==='field').quote).toBe('Travel time: Not recorded');expect(saved.context.aiSuggestions.source.version).toBe('Draft 2');
  await page.screenshot({path:testInfo.outputPath('ai-suggestions.png'),fullPage:true});expect(errors).toEqual([]);
 });
 test('unconfigured AI stays disabled and authenticated API rejects anonymous requests',async({page,request})=>{
