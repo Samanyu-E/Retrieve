@@ -86,3 +86,27 @@ Individual PowerPoint images are embedded separately so small assets are not los
 The runtime smoke test uses a public Hugging Face tiger photograph and checks that its real browser embedding matches a tiger description more closely than an unrelated car description. Separate parser/ranking tests verify a small embedded logo's slide location, model/version filtering, and missing text clues. This validates the mechanism, not real-world logo recall across a customer collection.
 
 Model and runtime sources: https://huggingface.co/Xenova/clip-vit-base-patch32 (MIT) and https://huggingface.co/docs/transformers.js/v3.8.1/api/models .
+
+## Optional AI field suggestions
+
+The review screen offers **Suggest fields with AI**. Cloudflare Workers AI receives only the selected section text, applicable source context and selected native rows. The user can opt to include up to 6,000 characters of locally recognized OCR text. Previews, image bytes, vectors, other documents, source URLs and filenames are not sent. The source is capped at 10,000 characters, with a visible warning when truncated.
+
+Suggestions appear in a preview with exact source quotes. Descriptions are AI drafts. Population, footnotes and categories must quote source text verbatim. Unsupported citations are omitted; exact quote matching alone does not prove the suggestion is factually correct. Apply fills only empty context fields and adds missing categories as rows with **null values and review flags**. Existing edits, values and approval history are preserved. Applying anything resets the review status, and saving/approval remain explicit actions. Description and AI evidence/source provenance are carried into JSON and Excel exports.
+
+### Free setup and staged activation
+
+1. Create a Cloudflare account on the **Workers Free** plan. Do not enable Workers Paid or a paid fallback.
+2. In Workers AI, choose **Use REST API**, then create a token restricted to your account with Workers AI Read and Edit permissions. Copy the Account ID.
+3. Run `supabase/ai-suggestions.sql` after the base schema. It adds private daily counters and a narrowly scoped authenticated reservation function. The deployed Retrieve database has this supplemental setup applied.
+4. Add server-only Production variables in Vercel: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, and `RETRIEVE_AI_MODE=sample`, then redeploy. Never use a NEXT_PUBLIC_ prefix for credentials.
+5. Sign in, select **View demo**, open a sample source, check the Cloudflare processing permission, then request suggestions. `sample` mode rejects private sources on the server even if a caller bypasses the UI.
+6. Run `node scripts/check-ai-samples.mjs` with Cloudflare credentials in the local environment for synthetic live evaluation. It tests explicit context, missing context, and instruction injection without logging prompts or answers. Also inspect representative nonconfidential samples and verify descriptions, missing fields and quotes against the originals.
+7. Only after successful live sample checks and confirmation that external processing is allowed for the documents, set `RETRIEVE_AI_MODE=enabled` and redeploy. `off` (the default) disables all AI requests. Removing credentials also disables them.
+
+Model: `@cf/meta/llama-3.1-8b-instruct-fp8-fast`, fixed server-side. Direct Workers AI REST requests, no AI Gateway logging/caching, no provider tools or paid model routing, no request-content application logs, no automatic retries. There is a 40-second provider timeout and a 1,000-token output limit.
+
+The pilot reserves at most **10 requests per confirmed user and 100 total per UTC day** using an atomic database counter across server instances. Failed/cancelled requests may count. Cloudflare's separate free compute allocation is shared across the Cloudflare account and can stop requests earlier; these request limits do not guarantee a fixed number of neurons. Keep the Cloudflare account on Workers Free for the provider-side spending boundary. Manual editing continues when a limit is reached. Quota counters contain no document content and are pruned after seven days.
+
+Cloudflare still receives selected content. Its no-training and standard inference retention commitments have legal/security exceptions; review the [Workers AI data policy](https://developers.cloudflare.com/workers-ai/platform/data-usage/). This is not local-only document processing. This initial implementation does not interpret image pixels or estimate numeric chart values.
+
+Automated tests use synthetic, mocked provider responses. Passing them verifies access, citation validation, merge behavior and UI flow, **not live model accuracy**. A live evaluation is still required before private-document AI is activated.
