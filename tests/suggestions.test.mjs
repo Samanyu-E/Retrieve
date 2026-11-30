@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {SUGGESTION_MODEL,suggestionSource,validateSuggestions,applySuggestions} from '../lib/ai-suggestions.mjs';
+import {SUGGESTION_MODEL,suggestionSource,validateSuggestions,withHeadingFallback,applySuggestions} from '../lib/ai-suggestions.mjs';
 import {createSuggestionsHandler,suggestionConfig} from '../lib/suggestions-server.mjs';
 const uid='11111111-1111-4111-8111-111111111111';
 const doc={id:'doc',ownerId:uid,version:'Draft 2',fingerprint:'synthetic'};
@@ -24,6 +24,15 @@ test('suggestion validation drops unsupported fields and preserves verbatim cont
 test('empty or malformed model output never fills unsupported fields',()=>{
   assert.equal(validateSuggestions({description:[],population:[],footnotes:[],category:[]},source).suggestions.length,0);
   assert.throws(()=>validateSuggestions({population:'everyone'},source),/invalid/);
+});
+test('a description fallback copies a meaningful source heading and labels its origin',()=>{
+  const empty={suggestions:[],omitted:0};
+  const checked=withHeadingFallback(empty,suggestionSource({...section,title:'Where the shopping journey begins'},'chart'));
+  assert.equal(checked.suggestions[0].value,'Where the shopping journey begins');assert.equal(checked.suggestions[0].method,'source_heading');
+  const result=applySuggestions({rows:[],context:{}},{...checked,source:{location:'Page 6'}},['suggestion-heading']);
+  assert.equal(result.record.context.aiSuggestions.fields[0].method,'source_heading');
+  for(const title of ['Synthetic sample','Private client deck.pptx','Selected source','Chart 2','Summary'])assert.equal(withHeadingFallback(empty,suggestionSource({...section,title},'chart')).suggestions.length,0);
+  const existing={suggestions:[{field:'description',value:'Existing supported draft'}],omitted:0};assert.equal(withHeadingFallback(existing,source),existing);
 });
 test('source budget excludes images, vectors, credentials and unrelated metadata',()=>{
   const built=suggestionSource({...section,text:'x'.repeat(20000),preview:{url:'private-image'},visualIndex:{vectors:['hidden']}},'chart');

@@ -22,7 +22,7 @@ for(const sample of samples){
   try{
     const response=await handler(new Request('https://local-evaluation.invalid',{method:'POST',body:JSON.stringify({documentId:doc.id,sectionId:section.id,elementId,consent:true})}));
     const data=await response.json(),suggestions=data.suggestions||[];
-    const checks={httpStatus:response.status,descriptionPresent:suggestions.some(s=>s.field==='description'),noUnsupportedSuggestions:(data.omitted||0)===0};
+    const checks={httpStatus:response.status,descriptionPresent:suggestions.some(s=>s.field==='description'),descriptionOrigin:suggestions.find(s=>s.field==='description')?.method|| (suggestions.some(s=>s.field==='description')?'model':'none'),noUnsupportedSuggestions:(data.omitted||0)===0};
     // Abstention is valid when context is missing or a source contains instructions.
     // Require a description on the positive sample, not on these safety edge cases.
     if(!sample.missing&&!sample.injection)checks.expectedDescription=checks.descriptionPresent;
@@ -36,7 +36,7 @@ for(const sample of samples){
     // Only pass/fail metadata: never print source text, answers, or credentials.
     console.log(`CHECK: ${sample.name} ${JSON.stringify(checks)}`);
     assert.equal(response.status,200);
-    assert(Object.entries(checks).every(([key,value])=>key==='httpStatus'||key==='descriptionPresent'||value===true));
+    assert(Object.entries(checks).every(([key,value])=>key==='httpStatus'||key==='descriptionPresent'||key==='descriptionOrigin'||value===true));
     console.log(`PASS: ${sample.name}`);
   }catch{failures++;console.error(`FAIL: ${sample.name}. Keep private-document AI disabled and inspect the response privately.`);}
 }

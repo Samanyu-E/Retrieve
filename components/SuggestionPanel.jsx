@@ -30,7 +30,7 @@ export default function SuggestionPanel({doc,section,elementId,ocrText,busy,onAp
       {result.omitted>0&&<p className="notice">{result.omitted} unsupported suggestions were omitted because their source evidence could not be verified.</p>}
       {!result.suggestions.length?<p>No supported suggestions found. Continue editing manually.</p>:<>
         {result.suggestions.map(item=><div className="ai-suggestion" key={item.id}>
-          <label className="ai-option"><input type="checkbox" aria-label={`Apply ${item.field}: ${item.value}`} checked={selected.includes(item.id)} onChange={e=>setSelected(ids=>e.target.checked?[...ids,item.id]:ids.filter(id=>id!==item.id))}/><span><strong>{LABELS[item.field]}</strong><span className="ai-value">{item.value}</span></span></label>
+          <label className="ai-option"><input type="checkbox" aria-label={`Apply ${item.field}: ${item.value}`} checked={selected.includes(item.id)} onChange={e=>setSelected(ids=>e.target.checked?[...ids,item.id]:ids.filter(id=>id!==item.id))}/><span><strong>{item.method==='source_heading'?'Description (copied source heading)':LABELS[item.field]}</strong><span className="ai-value">{item.value}</span></span></label>
           <blockquote><small>{item.evidenceKind} · source evidence</small><p>{item.quote}</p></blockquote>
         </div>)}
         <button className="button secondary" disabled={busy||!selected.length} onClick={apply}>Apply selected suggestions</button>
